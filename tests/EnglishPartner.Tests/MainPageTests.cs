@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using AwAUI.UI;
-using EnglishPartner.Data;
 using EnglishPartner.Pages;
+using EnglishPartner.Services;
 using Xunit;
 
 namespace EnglishPartner.Tests;
@@ -11,97 +10,92 @@ namespace EnglishPartner.Tests;
 public sealed class MainPageTests
 {
     [Fact]
-    public void MainPage_mounts_and_renders_initial_content()
+    public void MainPage_mounts_and_shows_kids_content()
     {
         var root = new UIRoot();
-        root.Mount(new MainPage { PlatformLabel = "HeadlessCI" });
+        root.Mount(new MainPage { PlatformLabel = "HeadlessCI", Speech = NullSpeechService.Instance });
         root.RunFrame();
 
         string text = root.RootElement.TextContent;
-        Assert.Contains("HeadlessCI", text);
-        Assert.Contains("EnglishPartner", text);
-        Assert.Contains("离线英语口语陪练", text);
-        Assert.Contains("练习场景", text);
-        Assert.Contains("日常寒暄", text);
-        Assert.Contains("求职面试", text);
-
-        var input = Find(root, e => e.Tag == "input");
-        Assert.Equal(string.Empty, input.GetAttribute("value") ?? string.Empty);
-        Assert.Equal("用英文回答陪练伙伴...", input.GetAttribute("placeholder"));
+        Assert.Contains("🦉", text);
+        Assert.Contains("小英语伙伴", text);
+        Assert.Contains("学校的一天", text);
+        Assert.Contains("我的小狗", text);
+        Assert.Contains("生日聚会", text);
     }
 
     [Fact]
-    public void MainPage_empty_submit_shows_validation_error()
+    public void Empty_submit_shows_gentle_prompt()
     {
         var root = Mount();
-        root.Input.DispatchClick(FindButton(root, "发送"));
+        // 先点击场景卡进入会话，再点发送
+        ClickScenarioCard(root, "学校的一天");
+        root.Input.DispatchClick(FindButton(root, "发送 ⭐"));
         root.RunFrame();
-
-        Assert.Contains("请先输入英文回答。", root.RootElement.TextContent);
+        Assert.Contains("先说一句英文试试吧！", root.RootElement.TextContent);
     }
 
     [Fact]
-    public void MainPage_rejected_answer_is_feedback_only_and_does_not_advance()
+    public void One_word_answer_shows_retry_without_advancing()
     {
         var root = Mount();
-        TypeAndSend(root, "Hello");
-
+        ClickScenarioCard(root, "学校的一天");
+        TypeAndSend(root, "Hi");
         string text = root.RootElement.TextContent;
-        Assert.Contains("再试一次", text);
-        Assert.Contains("回答只有 1 个英文单词", text);
+        Assert.Contains("再试一次，你可以的！", text);
         Assert.Contains("第 1 / 3 轮", text);
-        Assert.DoesNotContain("Hello", Find(root, e => e.Tag == "input").GetAttribute("value") ?? string.Empty);
     }
 
     [Fact]
-    public void MainPage_hint_toggle_shows_and_hides_turn_hint()
+    public void Good_answer_earns_stars_and_advances()
     {
         var root = Mount();
-        root.Input.DispatchClick(FindButton(root, "给我提示"));
-        root.RunFrame();
-
-        string hinted = root.RootElement.TextContent;
-        Assert.Contains("收起提示", hinted);
-        Assert.Contains("参考句型", hinted);
-        Assert.Contains(ScenarioLibrary.Default.Turns[0].SampleAnswers[0], hinted);
-
-        root.Input.DispatchClick(FindButton(root, "收起提示"));
-        root.RunFrame();
-        Assert.DoesNotContain("参考句型", root.RootElement.TextContent);
-    }
-
-    [Fact]
-    public void MainPage_complete_scenario_shows_summary_and_next_scenario()
-    {
-        var root = Mount();
-        var scenario = ScenarioLibrary.Default;
-
-        foreach (var turn in scenario.Turns)
-        {
-            TypeAndSend(root, turn.SampleAnswers[0]);
-        }
-
+        ClickScenarioCard(root, "学校的一天");
+        TypeAndSend(root, "Hi Pip! My name is Lin.");
         string text = root.RootElement.TextContent;
-        Assert.Contains("本场景已完成", text);
-        Assert.Contains("练习完成", text);
-        Assert.Contains("共 3 轮", text);
-        Assert.Contains("再练一次", text);
+        Assert.Contains("⭐", text);
+        Assert.Contains("太棒啦！", text);
+        Assert.Contains("第 2 / 3 轮", text);
+    }
+
+    [Fact]
+    public void Three_good_answers_finish_with_badge()
+    {
+        var root = Mount();
+        ClickScenarioCard(root, "学校的一天");
+        TypeAndSend(root, "Hi Pip! My name is Lin.");
+        TypeAndSend(root, "My teacher is Miss Wang.");
+        TypeAndSend(root, "I like art and music!");
+        string text = root.RootElement.TextContent;
+        Assert.Contains("上学小达人", text);
+        Assert.Contains("再玩一次", text);
         Assert.Contains("下一个场景", text);
-        Assert.DoesNotContain("用英文回答陪练伙伴...", text);
+    }
 
-        root.Input.DispatchClick(FindButton(root, "下一个场景"));
+    [Fact]
+    public void Voice_button_hidden_when_speech_unavailable()
+    {
+        var root = new UIRoot();
+        root.Mount(new MainPage { Speech = NullSpeechService.Instance });
         root.RunFrame();
-
-        Assert.Contains("餐厅点餐", root.RootElement.TextContent);
-        Assert.Contains("第 1 / 3 轮", root.RootElement.TextContent);
+        Assert.DoesNotContain("说出来", root.RootElement.TextContent);
     }
 
     private static UIRoot Mount()
     {
         var root = new UIRoot();
-        root.Mount(new MainPage { PlatformLabel = "HeadlessCI" });
+        root.Mount(new MainPage { Speech = NullSpeechService.Instance });
         root.RunFrame();
         return root;
+    }
+
+    private static void ClickScenarioCard(UIRoot root, string title)
+    {
+        // 复用旧 helper 的查找逻辑：找到包含该标题文本的 Button 元素并 DispatchClick
+        var button = Find(root, e => e.Tag == "button" && e.TextContent.Contains(title));
+        Assert.NotNull(button);
+        root.Input.DispatchClick(button);
+        root.RunFrame();
     }
 
     private static void TypeAndSend(UIRoot root, string answer)
@@ -111,7 +105,7 @@ public sealed class MainPageTests
         root.RunFrame();
         root.Input.DispatchTextInput(answer);
         root.RunFrame();
-        root.Input.DispatchClick(FindButton(root, "发送"));
+        root.Input.DispatchClick(FindButton(root, "发送 ⭐"));
         root.RunFrame();
     }
 
