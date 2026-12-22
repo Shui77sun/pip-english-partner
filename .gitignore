@@ -2,6 +2,11 @@
 bin/
 obj/
 out/
+publish/
+
+# Local toolchain and worktrees
+.dotnet/
+.worktrees/
 
 # IDE / editor
 .vs/
