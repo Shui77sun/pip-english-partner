@@ -1,0 +1,30 @@
+@namespace EnglishPartner.Components
+
+<Button Variant="ButtonVariant.Ghost" Class="@CardClass" @onclick="Pick">
+    <div class="flex w-full min-w-0 items-start gap-3 text-left">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-semibold text-secondary-foreground">
+            @Scenario.Icon
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <div class="flex min-w-0 items-center justify-between gap-2">
+                <text class="truncate text-sm font-semibold">@Scenario.Title</text>
+                <Badge Variant="BadgeVariant.Outline">@Scenario.Turns.Count 轮</Badge>
+            </div>
+            <text class="truncate text-xs font-normal text-muted-foreground">@Scenario.Subtitle</text>
+            <text class="text-[11px] font-normal text-muted-foreground">@Scenario.Level · @Scenario.Category</text>
+        </div>
+    </div>
+</Button>
+
+@code {
+    public Scenario Scenario { get; set; } = null!;
+    public bool Selected { get; set; }
+    public Action<string> OnPick { get; set; } = static _ => { };
+
+    string CardClass => "h-auto w-full justify-start gap-0 whitespace-normal rounded-xl border px-3 py-2.5 text-left " +
+        (Selected
+            ? "border-primary/40 bg-primary/5 hover:bg-primary/10"
+            : "border-transparent bg-transparent hover:bg-accent/60");
+
+    void Pick() => OnPick(Scenario.Id);
+}

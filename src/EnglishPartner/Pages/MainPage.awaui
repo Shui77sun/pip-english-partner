@@ -1,0 +1,392 @@
+@namespace EnglishPartner.Pages
+<div class="safe-shell flex h-full flex-col overflow-hidden bg-background text-foreground">
+    <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 lg:px-5">
+        <div class="flex min-w-0 items-center gap-3">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground">EP</div>
+            <div class="flex min-w-0 flex-col gap-0.5">
+                <text class="truncate text-lg font-semibold leading-tight">EnglishPartner</text>
+                <text class="truncate text-xs text-muted-foreground">离线英语口语陪练</text>
+            </div>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+            <Badge Variant="BadgeVariant.Secondary" Class="hidden sm:inline-flex">离线模式</Badge>
+            <Badge Variant="BadgeVariant.Outline">@PlatformLabel</Badge>
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="RestartScenario">
+                <Icon Document="@LucideIcons.RefreshCw" Size="14px" />
+                重新开始
+            </Button>
+        </div>
+    </div>
+
+    <div class="flex min-h-0 flex-1">
+        <div class="hidden w-72 shrink-0 flex-col gap-2 overflow-y-auto border-r border-border bg-muted/20 p-3 lg:flex">
+            <text class="px-1 text-xs font-medium text-muted-foreground">练习场景</text>
+            @foreach (var scenario in Scenarios)
+            {
+                <ScenarioCard @key="scenario.Id"
+                              Scenario="scenario"
+                              Selected="@(scenario.Id == ScenarioId)"
+                              OnPick="SelectScenario" />
+            }
+        </div>
+
+        <div class="flex min-w-0 flex-1 flex-col">
+            <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 lg:px-5">
+                <div class="flex min-w-0 flex-col gap-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <text class="text-base font-semibold">@ActiveScenario.Title</text>
+                        <Badge Variant="BadgeVariant.Outline">@ActiveScenario.Level</Badge>
+                        <Badge Variant="BadgeVariant.Secondary">@ActiveScenario.Category</Badge>
+                    </div>
+                    <text class="text-xs leading-relaxed text-muted-foreground">@ActiveScenario.Goal</text>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                    <text class="text-xs font-medium text-muted-foreground">@ProgressLabel</text>
+                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="ToggleHint" Disabled="@IsFinished">
+                        <Icon Document="@LucideIcons.Info" Size="14px" />
+                        @(ShowHint ? "收起提示" : "给我提示")
+                    </Button>
+                </div>
+            </div>
+
+            <div class="flex shrink-0 gap-1.5 px-4 py-2.5 lg:px-5">
+                @foreach (var step in ProgressSteps)
+                {
+                    <div @key="step.Index" class="@step.BarClass"></div>
+                }
+            </div>
+
+            <div class="flex shrink-0 gap-2 overflow-x-auto border-b border-border p-3 lg:hidden">
+                @foreach (var scenario in Scenarios)
+                {
+                    <div @key="scenario.Id" class="w-64 shrink-0">
+                        <ScenarioCard Scenario="scenario"
+                                      Selected="@(scenario.Id == ScenarioId)"
+                                      OnPick="SelectScenario" />
+                    </div>
+                }
+            </div>
+
+            <MessageScrollerProvider AutoFollow="true">
+                <MessageScroller Class="min-h-0 flex-1">
+                    <MessageScrollerViewport>
+                        <MessageScrollerContent Class="gap-4 px-4 py-4 lg:px-5">
+                            @foreach (var message in Messages)
+                            {
+                                <div @key="message.Id" class="w-full shrink-0">
+                                    <ChatMessageView Message="message" />
+                                </div>
+                            }
+                            @if (ShowHint && !IsFinished)
+                            {
+                                <div @key="HintKey" class="w-full shrink-0">
+                                    <Card Class="gap-0 border-primary/30 bg-primary/5 py-0 shadow-xs">
+                                        <div class="flex flex-col gap-2.5 px-4 py-3">
+                                            <div class="flex items-center gap-2">
+                                                <div class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                                    <Icon Document="@LucideIcons.Info" Size="15px" />
+                                                </div>
+                                                <text class="text-sm font-semibold">给我提示</text>
+                                            </div>
+                                            <text class="text-xs leading-relaxed text-muted-foreground">@HintTip</text>
+                                            @if (HintGroups.Count > 0)
+                                            {
+                                                <div class="flex flex-wrap gap-1.5">
+                                                    @foreach (var group in HintGroups)
+                                                    {
+                                                        <Badge @key="group.Label" Variant="BadgeVariant.Secondary">@group.Display</Badge>
+                                                    }
+                                                </div>
+                                            }
+                                            @if (!string.IsNullOrEmpty(SampleAnswer))
+                                            {
+                                                <div class="rounded-lg border border-border bg-background/70 px-3 py-2.5">
+                                                    <text class="mb-1 block text-xs font-medium text-muted-foreground">参考句型</text>
+                                                    <text class="block text-sm leading-relaxed">@SampleAnswer</text>
+                                                </div>
+                                            }
+                                        </div>
+                                    </Card>
+                                </div>
+                            }
+                            @if (IsFinished)
+                            {
+                                <div @key="SummaryKey" class="w-full shrink-0">
+                                    <SessionSummaryCard Summary="Summary" />
+                                </div>
+                            }
+                        </MessageScrollerContent>
+                    </MessageScrollerViewport>
+                    <MessageScrollerButton />
+                </MessageScroller>
+            </MessageScrollerProvider>
+
+            @if (!IsFinished)
+            {
+                <div class="shrink-0 border-t border-border px-4 py-3 lg:px-5">
+                    <div class="flex items-center gap-2">
+                        <Input Value="@Draft"
+                               ValueChanged="OnDraftChanged"
+                               OnSubmit="OnInputSubmit"
+                               Placeholder="用英文回答陪练伙伴..."
+                               Invalid="@InputInvalid"
+                               Class="flex-1" />
+                        <Button Variant="ButtonVariant.Default" @onclick="HandleSendClick">
+                            <Icon Document="@LucideIcons.ArrowRight" Size="16px" />
+                            发送
+                        </Button>
+                    </div>
+                    @if (InputInvalid)
+                    {
+                        <text class="mt-1.5 block text-xs text-destructive">@InputError</text>
+                    }
+                    <div class="mt-2 flex items-center justify-between gap-2">
+                        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" @onclick="ToggleHint">
+                            <Icon Document="@LucideIcons.Info" Size="14px" />
+                            @(ShowHint ? "收起提示" : "给我提示")
+                        </Button>
+                        <text class="text-[11px] text-muted-foreground">@CurrentTurn.TargetWords 词左右 · Enter 发送</text>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 lg:px-5">
+                    <text class="text-xs text-muted-foreground">本场景已完成，可以重新挑战或前往下一个场景。</text>
+                    <div class="flex items-center gap-2">
+                        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" @onclick="RestartScenario">
+                            <Icon Document="@LucideIcons.RefreshCw" Size="14px" />
+                            再练一次
+                        </Button>
+                        <Button Variant="ButtonVariant.Default" Size="ButtonSize.Sm" @onclick="GoNextScenario">
+                            下一个场景
+                            <Icon Document="@LucideIcons.ArrowRight" Size="14px" />
+                        </Button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    public string PlatformLabel { get; set; } = "Cross-Platform";
+
+    sealed record ProgressStep(int Index, string BarClass);
+
+    static readonly SessionSummary EmptySummary = new(
+        string.Empty,
+        string.Empty,
+        0,
+        0,
+        string.Empty,
+        0,
+        Array.Empty<string>(),
+        Array.Empty<string>(),
+        string.Empty);
+
+    [State] string _scenarioId = ScenarioLibrary.DefaultScenarioId;
+    [State] IReadOnlyList<ChatMessage> _messages =
+    [
+        new("s1-m1", MessageRole.Partner, ScenarioLibrary.Default.Turns[0].PartnerLine, ScenarioLibrary.Default.Turns[0].PartnerZh),
+    ];
+    [State] string _draft = string.Empty;
+    [State] string _inputError = string.Empty;
+    [State] int _turnIndex;
+    [State] bool _showHint;
+    [State] IReadOnlyList<TurnFeedback> _results = Array.Empty<TurnFeedback>();
+    [State] SessionSummary _summary = EmptySummary;
+
+    int _messageSeq = 2;
+    int _sessionSeq = 1;
+
+    [Computed] Scenario ActiveScenario => ScenarioLibrary.GetById(ScenarioId);
+
+    [Computed] bool IsFinished => !ReferenceEquals(Summary, EmptySummary);
+
+    [Computed] ScenarioTurn CurrentTurn =>
+        ActiveScenario.Turns[Math.Clamp(TurnIndex, 0, ActiveScenario.Turns.Count - 1)];
+
+    [Computed] int TotalTurns => ActiveScenario.Turns.Count;
+
+    [Computed] string ProgressLabel =>
+        IsFinished ? "已完成全部回合" : $"第 {Math.Min(TurnIndex + 1, TotalTurns)} / {TotalTurns} 轮";
+
+    [Computed] IReadOnlyList<KeywordGroup> HintGroups => CurrentTurn.KeywordGroups;
+
+    [Computed] string HintTip => CurrentTurn.Tip;
+
+    [Computed] string SampleAnswer =>
+        CurrentTurn.SampleAnswers.Count > 0 ? CurrentTurn.SampleAnswers[0] : string.Empty;
+
+    [Computed] bool InputInvalid => !string.IsNullOrEmpty(InputError);
+
+    [Computed] IReadOnlyList<ProgressStep> ProgressSteps =>
+        BuildProgressSteps(TotalTurns, TurnIndex, IsFinished);
+
+    IReadOnlyList<Scenario> Scenarios => ScenarioLibrary.All;
+
+    string SummaryKey => "session-summary";
+
+    string HintKey => "turn-hint";
+
+    static IReadOnlyList<ProgressStep> BuildProgressSteps(int total, int currentIndex, bool finished)
+    {
+        var steps = new List<ProgressStep>(total);
+        for (int i = 0; i < total; i++)
+        {
+            string bar = finished || i < currentIndex
+                ? "h-1.5 flex-1 rounded-full bg-primary transition-colors"
+                : i == currentIndex
+                    ? "h-1.5 flex-1 rounded-full bg-primary/40 transition-colors"
+                    : "h-1.5 flex-1 rounded-full bg-muted transition-colors";
+            steps.Add(new ProgressStep(i, bar));
+        }
+        return steps;
+    }
+
+    string NextMessageId() => $"s{_sessionSeq}-m{_messageSeq++}";
+
+    void OnDraftChanged(string value)
+    {
+        string next = value == null ? string.Empty : value;
+        if (InputInvalid && next.Length > 0)
+        {
+            Reactive.Batch(() =>
+            {
+                Draft = next;
+                InputError = string.Empty;
+            });
+            return;
+        }
+        Draft = next;
+    }
+
+    void OnInputSubmit(SubmitEvent e) => SubmitAnswer();
+
+    void HandleSendClick() => SubmitAnswer();
+
+    void SubmitAnswer()
+    {
+        if (IsFinished) return;
+
+        Scenario scenario = ActiveScenario;
+        ScenarioTurn turn = CurrentTurn;
+
+        string raw = Reactive.Untrack(() => Draft);
+        string answer = raw.Trim();
+        if (answer.Length == 0)
+        {
+            InputError = "请先输入英文回答。";
+            return;
+        }
+
+        TurnFeedback feedback = CoachEngine.Evaluate(turn, answer);
+
+        var nextMessages = new List<ChatMessage>(Reactive.Untrack(() => Messages))
+        {
+            new(NextMessageId(), MessageRole.User, answer),
+            new(NextMessageId(),
+                MessageRole.Coach,
+                feedback.Accepted ? feedback.Summary : feedback.Rating,
+                Feedback: feedback),
+        };
+
+        if (!feedback.Accepted)
+        {
+            Reactive.Batch(() =>
+            {
+                Messages = nextMessages;
+                InputError = string.Empty;
+                Draft = string.Empty;
+            });
+            return;
+        }
+
+        int nextIndex = Reactive.Untrack(() => TurnIndex) + 1;
+        var nextResults = new List<TurnFeedback>(Reactive.Untrack(() => Results)) { feedback };
+        SessionSummary summary = EmptySummary;
+        bool finished = nextIndex >= scenario.Turns.Count;
+
+        if (finished)
+        {
+            summary = CoachEngine.Summarize(scenario, nextResults);
+        }
+        else
+        {
+            ScenarioTurn nextTurn = scenario.Turns[nextIndex];
+            nextMessages.Add(new ChatMessage(
+                NextMessageId(),
+                MessageRole.Partner,
+                nextTurn.PartnerLine,
+                nextTurn.PartnerZh));
+        }
+
+        Reactive.Batch(() =>
+        {
+            Messages = nextMessages;
+            Results = nextResults;
+            TurnIndex = nextIndex;
+            Summary = summary;
+            ShowHint = false;
+            Draft = string.Empty;
+            InputError = string.Empty;
+        });
+    }
+
+    void ToggleHint()
+    {
+        if (IsFinished) return;
+        ShowHint = !Reactive.Untrack(() => ShowHint);
+    }
+
+    void SelectScenario(string id)
+    {
+        if (string.Equals(id, ScenarioId, StringComparison.Ordinal)) return;
+        LoadScenario(id);
+    }
+
+    void RestartScenario() => LoadScenario(Reactive.Untrack(() => ScenarioId));
+
+    void GoNextScenario()
+    {
+        IReadOnlyList<Scenario> all = ScenarioLibrary.All;
+        int index = 0;
+        string currentId = Reactive.Untrack(() => ScenarioId);
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (string.Equals(all[i].Id, currentId, StringComparison.Ordinal))
+            {
+                index = i;
+                break;
+            }
+        }
+        int next = (index + 1) % all.Count;
+        LoadScenario(all[next].Id);
+    }
+
+    void LoadScenario(string id)
+    {
+        Scenario scenario = ScenarioLibrary.GetById(id);
+        _sessionSeq++;
+        _messageSeq = 1;
+        ScenarioTurn openingTurn = scenario.Turns[0];
+        var opening = new ChatMessage(
+            NextMessageId(),
+            MessageRole.Partner,
+            openingTurn.PartnerLine,
+            openingTurn.PartnerZh);
+
+        Reactive.Batch(() =>
+        {
+            ScenarioId = scenario.Id;
+            Messages = new List<ChatMessage> { opening };
+            Results = Array.Empty<TurnFeedback>();
+            Summary = EmptySummary;
+            TurnIndex = 0;
+            ShowHint = false;
+            Draft = string.Empty;
+            InputError = string.Empty;
+        });
+    }
+}
