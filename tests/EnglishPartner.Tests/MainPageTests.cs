@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using AwAUI.UI;
 using EnglishPartner.Pages;
 using EnglishPartner.Services;
@@ -70,15 +72,80 @@ public sealed class MainPageTests
         Assert.Contains("上学小达人", text);
         Assert.Contains("再玩一次", text);
         Assert.Contains("下一个场景", text);
+        Assert.Contains("你集齐了 9 颗星星！", text);
     }
 
     [Fact]
     public void Voice_button_hidden_when_speech_unavailable()
     {
-        var root = new UIRoot();
-        root.Mount(new MainPage { Speech = NullSpeechService.Instance });
-        root.RunFrame();
+        var root = Mount();
+        ClickScenarioCard(root, "学校的一天");
         Assert.DoesNotContain("说出来", root.RootElement.TextContent);
+    }
+
+    [Fact]
+    public void Voice_listen_failure_shows_gentle_prompt()
+    {
+        var speech = new ThrowingSpeech();
+        var root = new UIRoot();
+        root.Mount(new MainPage { Speech = speech });
+        root.RunFrame();
+        ClickScenarioCard(root, "学校的一天");
+        Assert.Contains("说出来", root.RootElement.TextContent);
+
+        root.Input.DispatchClick(FindButton(root, "🎤 说出来"));
+        root.RunFrame();
+        Assert.Contains("没听清，再试一次吧！", root.RootElement.TextContent);
+    }
+
+    [Fact]
+    public void Voice_listen_result_fills_draft()
+    {
+        var speech = new ScriptedSpeech("Hi Pip! My name is Lin.");
+        var root = new UIRoot();
+        root.Mount(new MainPage { Speech = speech });
+        root.RunFrame();
+        ClickScenarioCard(root, "学校的一天");
+
+        root.Input.DispatchClick(FindButton(root, "🎤 说出来"));
+        root.RunFrame();
+        string text = root.RootElement.TextContent;
+        Assert.DoesNotContain("没听清", text);
+        var input = Find(root, e => e.Tag == "input");
+        Assert.Equal("Hi Pip! My name is Lin.", input.GetAttribute("value"));
+    }
+
+    [Fact]
+    public void Voice_speak_failure_is_swallowed()
+    {
+        var speech = new ThrowingSpeech();
+        var root = new UIRoot();
+        root.Mount(new MainPage { Speech = speech });
+        root.RunFrame();
+        ClickScenarioCard(root, "学校的一天");
+
+        root.Input.DispatchClick(FindButton(root, "🔊 听一听"));
+        root.RunFrame();
+        Assert.DoesNotContain("没听清", root.RootElement.TextContent);
+        Assert.Contains("Hi! I'm Pip. What's your name?", root.RootElement.TextContent);
+    }
+
+    sealed class ThrowingSpeech : ISpeechService
+    {
+        public bool CanSpeak => true;
+        public bool CanListen => true;
+        public Task SpeakAsync(string text, CancellationToken ct = default) =>
+            Task.FromException(new InvalidOperationException("speak failed"));
+        public Task<string?> ListenAsync(CancellationToken ct = default) =>
+            Task.FromException<string?>(new InvalidOperationException("listen failed"));
+    }
+
+    sealed class ScriptedSpeech(string heard) : ISpeechService
+    {
+        public bool CanSpeak => false;
+        public bool CanListen => true;
+        public Task SpeakAsync(string text, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<string?> ListenAsync(CancellationToken ct = default) => Task.FromResult<string?>(heard);
     }
 
     private static UIRoot Mount()
