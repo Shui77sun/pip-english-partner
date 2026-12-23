@@ -6,6 +6,7 @@
         @foreach (var tile in Tiles)
         {
             <Button @key="tile.Id"
+                    Variant="ButtonVariant.Ghost"
                     Class="@(SelectedWords.Contains(tile.Text) ? "kids-tile kids-tile-selected" : "kids-tile")"
                     @onclick="() => Pick(tile.Text)">
                 <text class="kids-tile-text">@tile.Text</text>
