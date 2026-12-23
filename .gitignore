@@ -1,0 +1,19 @@
+# Build outputs
+bin/
+obj/
+out/
+publish/
+
+# Local toolchain and worktrees
+.dotnet/
+.worktrees/
+
+# IDE / editor
+.vs/
+.idea/
+*.user
+*.suo
+
+# OS files
+.DS_Store
+Thumbs.db

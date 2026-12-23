@@ -1,0 +1,12 @@
+@namespace EnglishPartner.Components
+@using EnglishPartner.Services
+<div class="flex items-center gap-3">
+    <text class="kids-body font-semibold">@StarEngine.RenderStars(Earned)</text>
+    <text class="text-sm text-muted-foreground">第 @Round / @Total 轮</text>
+</div>
+
+@code {
+    public int Earned { get; set; }
+    public int Total { get; set; } = 3;
+    public int Round { get; set; } = 1;
+}

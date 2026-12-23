@@ -1,0 +1,252 @@
+@namespace EnglishPartner.Pages
+@using EnglishPartner.Services
+<div class="safe-shell flex h-full flex-col overflow-hidden bg-background text-foreground">
+    <div class="flex shrink-0 items-center justify-between gap-3 border-b-2 border-border px-4 py-3">
+        <div class="flex min-w-0 items-center gap-2">
+            <text class="text-3xl">🦉</text>
+            <div class="flex min-w-0 flex-col">
+                <text class="kids-title truncate">小英语伙伴</text>
+                <text class="text-xs text-muted-foreground">和 Pip 一起玩英语</text>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <text class="text-2xl">@StarEngine.RenderStars(TotalStars)</text>
+            @if (InSession)
+            {
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="kids-button" @onclick="BackToHome">🏠 场景</Button>
+            }
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="kids-button" @onclick="RestartScenario">🔄 再玩一次</Button>
+        </div>
+    </div>
+
+    <div class="flex min-h-0 flex-1 flex-col">
+        @if (!InSession)
+        {
+            <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-4 py-6">
+                <text class="kids-title text-2xl">今天想和 Pip 玩什么？</text>
+                <div class="grid w-full max-w-4xl grid-cols-1 gap-4 sm:grid-cols-3">
+                    @foreach (var scenario in Scenarios)
+                    {
+                        <KidsScenarioCard @key="scenario.Id" Scenario="scenario"
+                                          Selected="@(scenario.Id == ScenarioId)" OnPick="SelectScenario" />
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="flex min-h-0 flex-1 flex-col">
+                <div class="flex shrink-0 items-center justify-between gap-2 border-b-2 border-border px-4 py-2">
+                    <text class="kids-body font-semibold">@ActiveScenario.Icon @ActiveScenario.Title</text>
+                    <StarProgress Earned="@EarnedStars" Total="@TotalTurns" Round="@(Math.Min(TurnIndex + 1, TotalTurns))" />
+                </div>
+
+                <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+                    @foreach (var message in Messages)
+                    {
+                        <div @key="message.Id" class="w-full shrink-0">
+                            @if (message.Role == MessageRole.Partner)
+                            {
+                                <MascotBubble Text="@message.Text" Translation="@(message.Secondary ?? string.Empty)"
+                                              CanSpeak="@Speech.CanSpeak" OnSpeak="HandleSpeak" />
+                            }
+                            else if (message.Role == MessageRole.User)
+                            {
+                                <div class="flex justify-end">
+                                    <div class="kids-card max-w-[80%] bg-primary px-4 py-2 text-primary-foreground">
+                                        <text class="kids-body">@message.Text</text>
+                                    </div>
+                                </div>
+                            }
+                            else if (message.Feedback is not null)
+                            {
+                                <KidsFeedbackCard Feedback="@message.Feedback" />
+                            }
+                        </div>
+                    }
+                    @if (IsFinished)
+                    {
+                        <CelebrationOverlay Visible="true" />
+                        <div class="kids-card border-2 border-primary bg-accent px-4 py-4 text-center">
+                            <text class="text-3xl">🎉 @StarEngine.BadgeFor(ScenarioId)</text>
+                            <text class="kids-title mt-2">你集齐了 @TotalStars 颗星星！</text>
+                            <text class="kids-body mt-1">@Summary.Comment</text>
+                            <div class="mt-3 flex justify-center gap-2">
+                                <Button Variant="ButtonVariant.Outline" Class="kids-button" @onclick="BackToHome">🏠 回首页</Button>
+                                <Button Class="kids-button" @onclick="RestartScenario">🔄 再玩一次</Button>
+                                @if (!IsLastScenario)
+                                {
+                                    <Button Variant="ButtonVariant.Default" Class="kids-button" @onclick="GoNextScenario">下一个场景 →</Button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (!IsFinished)
+                {
+                    <WordTilesView Tiles="@CurrentTiles"
+                                   SelectedWords="@SelectedWords"
+                                   CanSpeak="@Speech.CanSpeak"
+                                   CanListen="@Speech.CanListen"
+                                   IsListening="@IsListening"
+                                   Error="@InputError"
+                                   OnTilePick="HandleTilePick"
+                                   OnReset="ResetTiles"
+                                   OnSubmit="SubmitTileAnswer"
+                                   OnListen="StartListening"
+                                   OnSpeak="HandleSpeak" />
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    public string PlatformLabel { get; set; } = "Cross-Platform";
+    public ISpeechService Speech { get; set; } = NullSpeechService.Instance;
+
+    [State] string _scenarioId = KidsScenarioLibrary.DefaultScenarioId;
+    [State] bool _inSession;
+    [State] IReadOnlyList<string> _selectedWords = Array.Empty<string>();
+    [State] string _inputError = string.Empty;
+    [State] int _turnIndex;
+    [State] IReadOnlyList<ChatMessage> _messages = Array.Empty<ChatMessage>();
+    [State] IReadOnlyList<TurnFeedback> _results = Array.Empty<TurnFeedback>();
+    [State] SessionSummary _summary = EmptySummary;
+    [State] bool _isListening;
+    [State] int _totalStars;
+
+    static readonly SessionSummary EmptySummary = new("", "", 0, 0, "", 0, [], [], "");
+
+    [Computed] Scenario ActiveScenario => KidsScenarioLibrary.GetById(ScenarioId);
+    [Computed] IReadOnlyList<Scenario> Scenarios => KidsScenarioLibrary.All;
+    [Computed] bool IsFinished => !ReferenceEquals(Summary, EmptySummary);
+    [Computed] ScenarioTurn CurrentTurn => ActiveScenario.Turns[Math.Clamp(TurnIndex, 0, TotalTurns - 1)];
+    [Computed] IReadOnlyList<WordTile> CurrentTiles => WordTileEngine.Build(ActiveScenario, Math.Clamp(TurnIndex, 0, TotalTurns - 1));
+    [Computed] int TotalTurns => ActiveScenario.Turns.Count;
+    [Computed] int EarnedStars => Results.Count == 0 ? 0 : StarEngine.StarsFor(Results[^1]);
+    [Computed] bool IsLastScenario => ScenarioId == Scenarios[^1].Id;
+
+    void HandleTilePick(string word)
+    {
+        var next = new List<string>(Reactive.Untrack(() => SelectedWords)) { word };
+        Reactive.Batch(() => { SelectedWords = next; InputError = string.Empty; });
+        _ = Speech.SpeakAsync(word);
+    }
+
+    void ResetTiles() => Reactive.Batch(() => { SelectedWords = Array.Empty<string>(); InputError = string.Empty; });
+
+    void SubmitTileAnswer()
+    {
+        if (IsFinished || !InSession) return;
+        string sentence = string.Join(" ", Reactive.Untrack(() => SelectedWords)).Trim();
+        if (sentence.Length == 0) { InputError = "先点一点词块吧！"; return; }
+
+        Scenario scenario = ActiveScenario;
+        TurnFeedback feedback = KidsAnswerEvaluator.Evaluate(scenario, TurnIndex, sentence);
+        int stars = StarEngine.StarsFor(feedback);
+        var nextMessages = new List<ChatMessage>(Reactive.Untrack(() => Messages))
+        {
+            new(NextMessageId(), MessageRole.User, sentence),
+            new(NextMessageId(), MessageRole.Coach, StarEngine.Encouragement(stars), Feedback: feedback),
+        };
+
+        if (!feedback.Accepted)
+        {
+            Reactive.Batch(() => { Messages = nextMessages; InputError = string.Empty; SelectedWords = Array.Empty<string>(); });
+            return;
+        }
+
+        int nextIndex = Reactive.Untrack(() => TurnIndex) + 1;
+        var nextResults = new List<TurnFeedback>(Reactive.Untrack(() => Results)) { feedback };
+        SessionSummary summary = EmptySummary;
+        bool finished = nextIndex >= scenario.Turns.Count;
+        if (finished)
+            summary = CoachEngine.Summarize(scenario, nextResults);
+        else
+            nextMessages.Add(new ChatMessage(NextMessageId(), MessageRole.Partner,
+                scenario.Turns[nextIndex].PartnerLine, scenario.Turns[nextIndex].PartnerZh));
+
+        Reactive.Batch(() =>
+        {
+            Messages = nextMessages;
+            Results = nextResults;
+            TurnIndex = nextIndex;
+            Summary = summary;
+            SelectedWords = Array.Empty<string>();
+            InputError = string.Empty;
+            TotalStars = Reactive.Untrack(() => TotalStars) + stars;
+        });
+    }
+
+    async void StartListening()
+    {
+        if (!Speech.CanListen) return;
+        IsListening = true;
+        try
+        {
+            string? heard = await Speech.ListenAsync();
+            if (!string.IsNullOrWhiteSpace(heard))
+            {
+                var words = new List<string>(heard.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+                Reactive.Batch(() => { SelectedWords = words; InputError = string.Empty; });
+            }
+        }
+        catch
+        {
+            InputError = "没听清，再试一次吧！";
+        }
+        finally { IsListening = false; }
+    }
+
+    async void HandleSpeak(string text)
+    {
+        try { await Speech.SpeakAsync(text); }
+        catch { /* 朗读不可用时静默降级 */ }
+    }
+
+    void SelectScenario(string id) => LoadScenario(id);
+    void RestartScenario() => LoadScenario(Reactive.Untrack(() => ScenarioId));
+
+    void BackToHome() => Reactive.Batch(() =>
+    {
+        InSession = false;
+        Summary = EmptySummary;
+        SelectedWords = Array.Empty<string>();
+        InputError = string.Empty;
+        IsListening = false;
+    });
+
+    void GoNextScenario()
+    {
+        var all = Scenarios;
+        int index = 0;
+        for (int i = 0; i < all.Count; i++)
+            if (all[i].Id == Reactive.Untrack(() => ScenarioId)) { index = i; break; }
+        LoadScenario(all[(index + 1) % all.Count].Id);
+    }
+
+    void LoadScenario(string id)
+    {
+        Scenario scenario = KidsScenarioLibrary.GetById(id);
+        _messageSeq = 0;
+        var opening = new ChatMessage(NextMessageId(), MessageRole.Partner,
+            scenario.Turns[0].PartnerLine, scenario.Turns[0].PartnerZh);
+        Reactive.Batch(() =>
+        {
+            ScenarioId = scenario.Id;
+            InSession = true;
+            Messages = new List<ChatMessage> { opening };
+            Results = Array.Empty<TurnFeedback>();
+            Summary = EmptySummary;
+            TurnIndex = 0;
+            SelectedWords = Array.Empty<string>();
+            InputError = string.Empty;
+            TotalStars = 0;
+        });
+    }
+
+    int _messageSeq;
+    string NextMessageId() => $"s{_messageSeq++}";
+}

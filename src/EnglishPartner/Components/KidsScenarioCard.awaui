@@ -1,0 +1,19 @@
+@namespace EnglishPartner.Components
+<Button Variant="ButtonVariant.Ghost" Class="@CardClass" @onclick="Pick">
+    <div class="flex w-full min-w-0 flex-col items-center gap-2 py-1 text-center">
+        <text class="text-4xl leading-none">@Scenario.Icon</text>
+        <text class="kids-card-title">@Scenario.Title</text>
+        <text class="kids-card-sub text-muted-foreground">@Scenario.Subtitle</text>
+    </div>
+</Button>
+
+@code {
+    public Scenario Scenario { get; set; } = null!;
+    public bool Selected { get; set; }
+    public Action<string> OnPick { get; set; } = static _ => { };
+
+    string CardClass => "kids-scenario-card h-auto w-full whitespace-normal overflow-hidden " +
+        (Selected ? "kids-scenario-card-selected" : "bg-card hover:bg-accent/60");
+
+    void Pick() => OnPick(Scenario.Id);
+}

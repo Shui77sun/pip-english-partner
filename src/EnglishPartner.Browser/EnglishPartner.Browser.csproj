@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- WebAssembly 浏览器头项目：引用共享核心库 EnglishPartner -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>EnglishPartner.Browser</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../EnglishPartner/EnglishPartner.csproj" />
+    <!-- 浏览器入口包：浏览器平台 + WebGL/软件渲染 + 默认字体 + BrowserAppBuilder -->
+    <PackageReference Include="AwAUI.Browser.App" Version="0.3.3" />
+    <!-- 只在 Debug 引用：Release 构建与 dotnet publish（默认 Release）的输出里没有 DevTools 程序集；入口代码用 #if DEBUG 对应 -->
+    <PackageReference Include="AwAUI.DevTools" Version="0.3.3" Condition="'$(Configuration)' == 'Debug'" />
+  </ItemGroup>
+</Project>

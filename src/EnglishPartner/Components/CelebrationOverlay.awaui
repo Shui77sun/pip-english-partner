@@ -1,0 +1,19 @@
+@namespace EnglishPartner.Components
+@if (Visible)
+{
+    <div class="pointer-events-none relative h-24 overflow-hidden">
+        @for (int i = 0; i < 12; i++)
+        {
+            <text @key="i" class="confetti absolute text-2xl" style="left: @(i * 8)%; animation-delay: @(i * 0.12)s;">@ConfettiEmoji(i)</text>
+        }
+    </div>
+}
+
+@code {
+    public bool Visible { get; set; }
+
+    static string ConfettiEmoji(int i) => (i % 4) switch
+    {
+        0 => "🎉", 1 => "⭐", 2 => "🎊", _ => "🌟",
+    };
+}

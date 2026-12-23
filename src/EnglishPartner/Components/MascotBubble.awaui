@@ -1,0 +1,29 @@
+@namespace EnglishPartner.Components
+<div class="flex items-start gap-3">
+    <div class="pip-bounce flex size-16 shrink-0 items-center justify-center rounded-full bg-secondary text-4xl">🦉</div>
+    <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <text class="text-sm font-semibold text-secondary-foreground">Pip 说：</text>
+        <div class="kids-bubble max-w-[92%] px-4 py-3">
+            <text class="kids-line block text-card-foreground">@Text</text>
+            @if (!string.IsNullOrEmpty(Translation))
+            {
+                <text class="kids-sub mt-1 block text-muted-foreground">@Translation</text>
+            }
+        </div>
+        @if (CanSpeak)
+        {
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Sm" Class="kids-button mt-1" @onclick="Speak">
+                <text class="text-lg">🔊 听一听</text>
+            </Button>
+        }
+    </div>
+</div>
+
+@code {
+    public string Text { get; set; } = string.Empty;
+    public string Translation { get; set; } = string.Empty;
+    public bool CanSpeak { get; set; }
+    public Action<string>? OnSpeak { get; set; }
+
+    void Speak() => OnSpeak?.Invoke(Text);
+}

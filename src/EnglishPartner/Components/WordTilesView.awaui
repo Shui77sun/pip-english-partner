@@ -1,0 +1,65 @@
+@namespace EnglishPartner.Components
+@using EnglishPartner.Services
+<div class="flex shrink-0 flex-col gap-3 border-t-2 border-border bg-card px-4 py-3">
+    <text class="kids-sub font-semibold text-muted-foreground">点一点，拼出你的回答：</text>
+    <div class="flex flex-wrap gap-2">
+        @foreach (var tile in Tiles)
+        {
+            <Button @key="tile.Id"
+                    Variant="ButtonVariant.Ghost"
+                    Class="@(SelectedWords.Contains(tile.Text) ? "kids-tile kids-tile-selected" : "kids-tile")"
+                    @onclick="() => Pick(tile.Text)">
+                <text class="kids-tile-text">@tile.Text</text>
+            </Button>
+        }
+    </div>
+    @if (SelectedWords.Count > 0)
+    {
+        <div class="flex flex-wrap items-center gap-2 rounded-2xl bg-accent px-3 py-2">
+            <text class="kids-sub font-semibold">你说的：</text>
+            @foreach (var word in SelectedWords)
+            {
+                <text @key="word" class="kids-tile-text font-semibold text-accent-foreground">@word</text>
+            }
+        </div>
+    }
+    <div class="flex flex-wrap items-center gap-2">
+        <Button Variant="ButtonVariant.Ghost" Class="kids-button" @onclick="ResetTiles">↩ 重来</Button>
+        @if (CanSpeak && SelectedWords.Count > 0)
+        {
+            <Button Variant="ButtonVariant.Ghost" Class="kids-button" @onclick="SpeakSentence">🔊 听整句</Button>
+        }
+        @if (CanListen)
+        {
+            <Button Class="kids-button" @onclick="OnListen" Disabled="@IsListening">
+                <text>@(IsListening ? "🎙️ 在听..." : "🎤 说出来")</text>
+            </Button>
+        }
+        <Button Variant="ButtonVariant.Default" Class="kids-button" @onclick="Submit" Disabled="@(SelectedWords.Count == 0)">
+            ✅ 发送给 Pip
+        </Button>
+    </div>
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <text class="kids-sub text-destructive">@Error</text>
+    }
+</div>
+
+@code {
+    public IReadOnlyList<WordTile> Tiles { get; set; } = Array.Empty<WordTile>();
+    public IReadOnlyList<string> SelectedWords { get; set; } = Array.Empty<string>();
+    public bool CanSpeak { get; set; }
+    public bool CanListen { get; set; }
+    public bool IsListening { get; set; }
+    public string Error { get; set; } = string.Empty;
+    public Action<string>? OnTilePick { get; set; }
+    public Action? OnReset { get; set; }
+    public Action? OnSubmit { get; set; }
+    public Action? OnListen { get; set; }
+    public Action<string>? OnSpeak { get; set; }
+
+    void Pick(string word) => OnTilePick?.Invoke(word);
+    void ResetTiles() => OnReset?.Invoke();
+    void Submit() => OnSubmit?.Invoke();
+    void SpeakSentence() => OnSpeak?.Invoke(string.Join(" ", SelectedWords));
+}

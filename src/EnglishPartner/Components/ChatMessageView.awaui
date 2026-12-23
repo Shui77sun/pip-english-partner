@@ -1,0 +1,50 @@
+@namespace EnglishPartner.Components
+
+@if (Message.Role == MessageRole.User)
+{
+    <div class="flex justify-end">
+        <div class="flex max-w-[88%] flex-col items-end gap-1">
+            <text class="text-[11px] text-muted-foreground">我的回答</text>
+            <div class="rounded-2xl rounded-tr-sm bg-primary px-4 py-2.5 text-primary-foreground">
+                <text class="whitespace-pre-wrap text-sm leading-relaxed">@Message.Text</text>
+            </div>
+        </div>
+    </div>
+}
+else if (Message.Role == MessageRole.Partner)
+{
+    <div class="flex items-start gap-3">
+        <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">P</div>
+        <div class="flex min-w-0 flex-1 flex-col items-start gap-1">
+            <text class="text-[11px] text-muted-foreground">陪练伙伴</text>
+            <div class="max-w-[92%] rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-2.5 shadow-xs">
+                <text class="block text-sm leading-relaxed text-card-foreground">@Message.Text</text>
+                @if (!string.IsNullOrEmpty(Message.Secondary))
+                {
+                    <text class="mt-1 block text-xs leading-relaxed text-muted-foreground">@Message.Secondary</text>
+                }
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    @if (Message.Feedback is not null)
+    {
+        <div class="flex items-start gap-3">
+            <div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">C</div>
+            <div class="flex min-w-0 flex-1 flex-col items-start gap-1">
+                <text class="text-[11px] text-muted-foreground">教练点评</text>
+                <FeedbackCard Feedback="@Message.Feedback" />
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm leading-relaxed">@Message.Text</div>
+    }
+}
+
+@code {
+    public ChatMessage Message { get; set; } = null!;
+}

@@ -1,0 +1,79 @@
+@namespace EnglishPartner.Components
+
+<Card Class="@CardClass">
+    <div class="flex flex-col gap-3 px-4 py-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <div class="@BadgeTileClass">
+                    <Icon Document="@(Feedback.Accepted ? LucideIcons.CircleCheck : LucideIcons.Info)" Size="15px" />
+                </div>
+                <text class="text-sm font-semibold">@Title</text>
+            </div>
+            @if (Feedback.Accepted)
+            {
+                <Badge Variant="BadgeVariant.Secondary">@Feedback.Score / 100</Badge>
+            }
+        </div>
+
+        <text class="text-sm leading-relaxed text-muted-foreground">@Feedback.Summary</text>
+
+        @if (Feedback.MatchedLabels.Count > 0)
+        {
+            <div class="flex flex-wrap items-center gap-1.5">
+                <text class="text-xs text-muted-foreground">已用到</text>
+                @foreach (var label in Feedback.MatchedLabels)
+                {
+                    <Badge @key="label" Variant="BadgeVariant.Secondary">@label</Badge>
+                }
+            </div>
+        }
+
+        @if (Feedback.MissedLabels.Count > 0)
+        {
+            <div class="flex flex-wrap items-center gap-1.5">
+                <text class="text-xs text-muted-foreground">可补上</text>
+                @foreach (var label in Feedback.MissedLabels)
+                {
+                    <Badge @key="label" Variant="BadgeVariant.Outline">@label</Badge>
+                }
+            </div>
+        }
+
+        @if (Feedback.Improvements.Count > 0)
+        {
+            <div class="rounded-lg bg-muted/50 px-3 py-2.5">
+                <text class="mb-1.5 block text-xs font-medium text-muted-foreground">提升建议</text>
+                <div class="flex flex-col gap-1">
+                    @foreach (var tip in Feedback.Improvements)
+                    {
+                        <div @key="tip" class="flex gap-2">
+                            <span class="shrink-0 text-xs leading-relaxed text-muted-foreground">•</span>
+                            <span class="text-xs leading-relaxed">@tip</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Feedback.ModelAnswer))
+        {
+            <div class="rounded-lg border border-border bg-background/60 px-3 py-2.5">
+                <text class="mb-1 block text-xs font-medium text-muted-foreground">参考表达</text>
+                <text class="block text-sm leading-relaxed">@Feedback.ModelAnswer</text>
+            </div>
+        }
+    </div>
+</Card>
+
+@code {
+    public TurnFeedback Feedback { get; set; } = null!;
+
+    string Title => Feedback.Accepted ? $"教练点评 · {Feedback.Rating}" : "再试一次";
+
+    string CardClass => "w-full gap-0 py-0 shadow-xs " +
+        (Feedback.Accepted ? "border-border bg-card" : "border-destructive/30 bg-destructive/5");
+
+    string BadgeTileClass => Feedback.Accepted
+        ? "flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
+        : "flex size-7 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive";
+}

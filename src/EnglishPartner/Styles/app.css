@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/* 儿童版亮色主题：奶油白 + 暖橙 + 天蓝 + 草绿
+   用 html:root 与 .safe-shell 双重声明，保证优先级高于 ShadcnTheme.Register() 生成的 :root/.dark */
+html:root,
+.safe-shell {
+  --background: #fffdf7;
+  --foreground: #3d2b1f;
+  --card: #ffffff;
+  --card-foreground: #3d2b1f;
+  --primary: #ff8a3d;
+  --primary-foreground: #ffffff;
+  --secondary: #e1f5fe;
+  --secondary-foreground: #0277bd;
+  --muted: #f3f0e7;
+  --muted-foreground: #8a7a6a;
+  --accent: #fff3e0;
+  --accent-foreground: #e65100;
+  --destructive: #ff7043;
+  --destructive-foreground: #ffffff;
+  --border: #f0e6d2;
+  --input: #f7f2e8;
+  --ring: #ff8a3d;
+  --radius: 1.25rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+.safe-shell {
+  font-family: "KidsEnglish", "KidsChinese", sans-serif;
+  padding-top: max(0px, env(safe-area-inset-top));
+  padding-right: max(0px, env(safe-area-inset-right));
+  padding-bottom: max(0px, env(safe-area-inset-bottom));
+  padding-left: max(0px, env(safe-area-inset-left));
+}
+
+/* 儿童排版体系 */
+.kids-title { font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: 0.02em; }
+.kids-heading { font-size: 1.375rem; font-weight: 700; line-height: 1.25; }
+.kids-card-title { font-size: 1.25rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.kids-card-sub { font-size: 0.8125rem; font-weight: 400; line-height: 1.4; }
+.kids-body { font-size: 1.125rem; font-weight: 400; line-height: 1.6; }
+.kids-line { font-size: 1.375rem; font-weight: 600; line-height: 1.45; }
+.kids-sub { font-size: 0.9375rem; font-weight: 400; line-height: 1.5; }
+.kids-tile-text { font-size: 1.375rem; font-weight: 600; letter-spacing: 0.01em; }
+
+/* 孩子友好的大按钮与大卡片 */
+.kids-card { border-radius: 1.5rem; box-shadow: 0 5px 0 rgba(61,43,31,0.07); }
+.kids-button { border-radius: 999px; font-size: 1.25rem; font-weight: 700; padding: 0.75rem 1.5rem; min-height: 3rem; }
+.kids-tile { border-radius: 1rem; font-size: 1.375rem; font-weight: 600; min-height: 3.25rem; padding: 0.5rem 1.125rem; border: 3px solid var(--border); background: #ffffff; color: var(--foreground); box-shadow: 0 4px 0 rgba(61,43,31,0.08); }
+.kids-tile-selected { border-color: var(--primary); background: #fff3e0; color: var(--foreground); transform: translateY(-2px); box-shadow: 0 6px 0 rgba(255,138,61,0.25); }
+.kids-scenario-card { border-radius: 1.75rem; border: 3px solid var(--border); padding: 1.25rem; color: var(--foreground); box-shadow: 0 6px 0 rgba(61,43,31,0.07); }
+.kids-scenario-card-selected { border-color: var(--primary); background: linear-gradient(160deg, #fff3e0 0%, #ffe4c4 100%); }
+.kids-bubble { border-radius: 1.5rem 1.5rem 1.5rem 0.4rem; border: 3px solid #b3e5fc; background: linear-gradient(160deg, #e8f8ff 0%, #d4f1ff 100%); }
+
+/* Pip 说话时的弹跳动画 */
+@keyframes pip-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.pip-bounce { animation: pip-bounce 1.2s ease-in-out infinite; }
+
+/* 撒花动画 */
+@keyframes confetti-fall { from { transform: translateY(-20px); opacity: 1; } to { transform: translateY(400px); opacity: 0; } }
+.confetti { animation: confetti-fall 2.4s ease-in forwards; }
