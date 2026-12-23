@@ -22,4 +22,8 @@
   <ItemGroup>
     <AwAUITailwindStylesheet Include="Styles/app.css" />
   </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/Fonts/*.ttf" />
+  </ItemGroup>
 </Project>

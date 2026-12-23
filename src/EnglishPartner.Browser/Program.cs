@@ -13,6 +13,6 @@ public static class Program
             .UseDevToolsPanel()
 #endif
             // 内置字体只覆盖拉丁 / 希腊 / 西里尔文字；这里额外加载随应用发布的简体中文字体。
-            .UseFallbackFont("fonts/NotoSansSC-Regular.otf")
+            .UseFallbackFont("fonts/ZCOOLKuaiLe-Regular.ttf")
             .RunApplicationAsync(new App("WebAssembly"), args);
 }

@@ -1,3 +1,13 @@
+@font-face {
+  font-family: "KidsEnglish";
+  src: url("Assets/Fonts/Fredoka.ttf") format("truetype");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: "KidsChinese";
+  src: url("Assets/Fonts/ZCOOLKuaiLe-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
 @import "tailwindcss";
 
 /* 儿童版亮色主题：奶油白 + 暖橙 + 天蓝 + 草绿
@@ -45,17 +55,29 @@ html:root,
 }
 
 .safe-shell {
+  font-family: "KidsEnglish", "KidsChinese", sans-serif;
   padding-top: max(0px, env(safe-area-inset-top));
   padding-right: max(0px, env(safe-area-inset-right));
   padding-bottom: max(0px, env(safe-area-inset-bottom));
   padding-left: max(0px, env(safe-area-inset-left));
 }
 
+/* 儿童排版体系 */
+.kids-title { font-size: 1.75rem; font-weight: 700; line-height: 1.25; letter-spacing: 0.02em; }
+.kids-heading { font-size: 1.625rem; font-weight: 700; line-height: 1.25; }
+.kids-body { font-size: 1.125rem; font-weight: 400; line-height: 1.6; }
+.kids-line { font-size: 1.5rem; font-weight: 600; line-height: 1.45; }
+.kids-sub { font-size: 0.9375rem; font-weight: 400; line-height: 1.5; }
+.kids-tile-text { font-size: 1.375rem; font-weight: 600; letter-spacing: 0.01em; }
+
 /* 孩子友好的大按钮与大卡片 */
-.kids-card { border-radius: 1.5rem; box-shadow: 0 4px 0 rgba(0,0,0,0.06); }
-.kids-button { border-radius: 999px; font-size: 1.125rem; padding: 0.75rem 1.5rem; }
-.kids-title { font-size: 1.5rem; font-weight: 700; }
-.kids-body { font-size: 1.125rem; line-height: 1.6; }
+.kids-card { border-radius: 1.5rem; box-shadow: 0 5px 0 rgba(61,43,31,0.07); }
+.kids-button { border-radius: 999px; font-size: 1.25rem; font-weight: 700; padding: 0.75rem 1.5rem; min-height: 3rem; }
+.kids-tile { border-radius: 1rem; font-size: 1.375rem; font-weight: 600; min-height: 3.25rem; padding: 0.5rem 1.125rem; border: 3px solid var(--border); background: #ffffff; box-shadow: 0 4px 0 rgba(61,43,31,0.08); }
+.kids-tile-selected { border-color: var(--primary); background: #fff3e0; transform: translateY(-2px); box-shadow: 0 6px 0 rgba(255,138,61,0.25); }
+.kids-scenario-card { border-radius: 1.75rem; border: 3px solid var(--border); padding: 1.25rem; box-shadow: 0 6px 0 rgba(61,43,31,0.07); }
+.kids-scenario-card-selected { border-color: var(--primary); background: linear-gradient(160deg, #fff3e0 0%, #ffe4c4 100%); }
+.kids-bubble { border-radius: 1.5rem 1.5rem 1.5rem 0.4rem; border: 3px solid #b3e5fc; background: linear-gradient(160deg, #e8f8ff 0%, #d4f1ff 100%); }
 
 /* Pip 说话时的弹跳动画 */
 @keyframes pip-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
