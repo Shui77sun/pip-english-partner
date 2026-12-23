@@ -3,11 +3,11 @@
     <div class="pip-bounce flex size-16 shrink-0 items-center justify-center rounded-full bg-secondary text-4xl">🦉</div>
     <div class="flex min-w-0 flex-1 flex-col gap-1">
         <text class="text-sm font-semibold text-secondary-foreground">Pip 说：</text>
-        <div class="kids-card max-w-[92%] border-2 border-border bg-card px-4 py-3">
-            <text class="kids-body block text-card-foreground">@Text</text>
+        <div class="kids-bubble max-w-[92%] px-4 py-3">
+            <text class="kids-line block text-card-foreground">@Text</text>
             @if (!string.IsNullOrEmpty(Translation))
             {
-                <text class="mt-1 block text-sm text-muted-foreground">@Translation</text>
+                <text class="kids-sub mt-1 block text-muted-foreground">@Translation</text>
             }
         </div>
         @if (CanSpeak)

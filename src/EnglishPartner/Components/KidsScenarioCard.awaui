@@ -2,8 +2,8 @@
 <Button Variant="ButtonVariant.Ghost" Class="@CardClass" @onclick="Pick">
     <div class="flex w-full flex-col items-center gap-2 py-2 text-center">
         <text class="text-5xl">@Scenario.Icon</text>
-        <text class="kids-title truncate">@Scenario.Title</text>
-        <text class="text-sm text-muted-foreground">@Scenario.Subtitle</text>
+        <text class="kids-heading truncate">@Scenario.Title</text>
+        <text class="kids-sub text-muted-foreground">@Scenario.Subtitle</text>
     </div>
 </Button>
 
@@ -12,8 +12,8 @@
     public bool Selected { get; set; }
     public Action<string> OnPick { get; set; } = static _ => { };
 
-    string CardClass => "kids-card w-full border-2 " +
-        (Selected ? "border-primary bg-accent" : "border-border bg-card hover:bg-accent/60");
+    string CardClass => "kids-scenario-card w-full " +
+        (Selected ? "kids-scenario-card-selected" : "bg-card hover:bg-accent/60");
 
     void Pick() => OnPick(Scenario.Id);
 }

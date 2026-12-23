@@ -80,27 +80,17 @@
 
                 @if (!IsFinished)
                 {
-                    <div class="shrink-0 border-t-2 border-border px-4 py-3">
-                        <div class="flex items-center gap-2">
-                            @if (Speech.CanListen)
-                            {
-                                <Button Class="kids-button" @onclick="StartListening" Disabled="@IsListening">
-                                    <text>@(IsListening ? "🎙️ 在听..." : "🎤 说出来")</text>
-                                </Button>
-                            }
-                            <Input Value="@Draft" ValueChanged="OnDraftChanged" OnSubmit="OnInputSubmit"
-                                   Placeholder="也可以打字说英文..." Class="flex-1 text-lg" />
-                            <Button Variant="ButtonVariant.Default" Class="kids-button" @onclick="HandleSendClick">发送 ⭐</Button>
-                        </div>
-                        @if (!string.IsNullOrEmpty(InputError))
-                        {
-                            <text class="mt-1 block text-sm text-destructive">@InputError</text>
-                        }
-                        @if (!Speech.CanListen)
-                        {
-                            <text class="mt-1 block text-xs text-muted-foreground">打字也很棒哦！</text>
-                        }
-                    </div>
+                    <WordTilesView Tiles="@CurrentTiles"
+                                   SelectedWords="@SelectedWords"
+                                   CanSpeak="@Speech.CanSpeak"
+                                   CanListen="@Speech.CanListen"
+                                   IsListening="@IsListening"
+                                   Error="@InputError"
+                                   OnTilePick="HandleTilePick"
+                                   OnReset="ResetTiles"
+                                   OnSubmit="SubmitTileAnswer"
+                                   OnListen="StartListening"
+                                   OnSpeak="HandleSpeak" />
                 }
             </div>
         }
@@ -113,7 +103,7 @@
 
     [State] string _scenarioId = KidsScenarioLibrary.DefaultScenarioId;
     [State] bool _inSession;
-    [State] string _draft = string.Empty;
+    [State] IReadOnlyList<string> _selectedWords = Array.Empty<string>();
     [State] string _inputError = string.Empty;
     [State] int _turnIndex;
     [State] IReadOnlyList<ChatMessage> _messages = Array.Empty<ChatMessage>();
@@ -128,40 +118,38 @@
     [Computed] IReadOnlyList<Scenario> Scenarios => KidsScenarioLibrary.All;
     [Computed] bool IsFinished => !ReferenceEquals(Summary, EmptySummary);
     [Computed] ScenarioTurn CurrentTurn => ActiveScenario.Turns[Math.Clamp(TurnIndex, 0, TotalTurns - 1)];
+    [Computed] IReadOnlyList<WordTile> CurrentTiles => WordTileEngine.Build(ActiveScenario, Math.Clamp(TurnIndex, 0, TotalTurns - 1));
     [Computed] int TotalTurns => ActiveScenario.Turns.Count;
     [Computed] int EarnedStars => Results.Count == 0 ? 0 : StarEngine.StarsFor(Results[^1]);
     [Computed] bool IsLastScenario => ScenarioId == Scenarios[^1].Id;
 
-    void OnDraftChanged(string value)
+    void HandleTilePick(string word)
     {
-        string next = value ?? string.Empty;
-        if (!string.IsNullOrEmpty(InputError) && next.Length > 0)
-            Reactive.Batch(() => { Draft = next; InputError = string.Empty; });
-        else Draft = next;
+        var next = new List<string>(Reactive.Untrack(() => SelectedWords)) { word };
+        Reactive.Batch(() => { SelectedWords = next; InputError = string.Empty; });
+        _ = Speech.SpeakAsync(word);
     }
 
-    void OnInputSubmit(SubmitEvent e) => SubmitAnswer();
-    void HandleSendClick() => SubmitAnswer();
+    void ResetTiles() => Reactive.Batch(() => { SelectedWords = Array.Empty<string>(); InputError = string.Empty; });
 
-    void SubmitAnswer()
+    void SubmitTileAnswer()
     {
         if (IsFinished || !InSession) return;
-        string answer = (Reactive.Untrack(() => Draft) ?? string.Empty).Trim();
-        if (answer.Length == 0) { InputError = "先说一句英文试试吧！"; return; }
+        string sentence = string.Join(" ", Reactive.Untrack(() => SelectedWords)).Trim();
+        if (sentence.Length == 0) { InputError = "先点一点词块吧！"; return; }
 
         Scenario scenario = ActiveScenario;
-        ScenarioTurn turn = CurrentTurn;
-        TurnFeedback feedback = CoachEngine.Evaluate(turn, answer);
+        TurnFeedback feedback = KidsAnswerEvaluator.Evaluate(scenario, TurnIndex, sentence);
         int stars = StarEngine.StarsFor(feedback);
         var nextMessages = new List<ChatMessage>(Reactive.Untrack(() => Messages))
         {
-            new(NextMessageId(), MessageRole.User, answer),
+            new(NextMessageId(), MessageRole.User, sentence),
             new(NextMessageId(), MessageRole.Coach, StarEngine.Encouragement(stars), Feedback: feedback),
         };
 
         if (!feedback.Accepted)
         {
-            Reactive.Batch(() => { Messages = nextMessages; InputError = string.Empty; Draft = string.Empty; });
+            Reactive.Batch(() => { Messages = nextMessages; InputError = string.Empty; SelectedWords = Array.Empty<string>(); });
             return;
         }
 
@@ -181,7 +169,7 @@
             Results = nextResults;
             TurnIndex = nextIndex;
             Summary = summary;
-            Draft = string.Empty;
+            SelectedWords = Array.Empty<string>();
             InputError = string.Empty;
             TotalStars = Reactive.Untrack(() => TotalStars) + stars;
         });
@@ -194,7 +182,11 @@
         try
         {
             string? heard = await Speech.ListenAsync();
-            if (!string.IsNullOrWhiteSpace(heard)) OnDraftChanged(heard);
+            if (!string.IsNullOrWhiteSpace(heard))
+            {
+                var words = new List<string>(heard.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+                Reactive.Batch(() => { SelectedWords = words; InputError = string.Empty; });
+            }
         }
         catch
         {
@@ -235,7 +227,7 @@
             Results = Array.Empty<TurnFeedback>();
             Summary = EmptySummary;
             TurnIndex = 0;
-            Draft = string.Empty;
+            SelectedWords = Array.Empty<string>();
             InputError = string.Empty;
             TotalStars = 0;
         });
