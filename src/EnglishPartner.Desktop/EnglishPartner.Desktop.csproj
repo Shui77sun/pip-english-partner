@@ -13,6 +13,8 @@
     <!-- 桌面后端：Windows / macOS / Linux，构建时只保留目标平台 -->
     <PackageReference Include="AwAUI.Desktop.App" Version="0.3.3" />
     <PackageReference Include="AwAUI.Shadcn" Version="0.3.3" />
+    <!-- Windows 离线 TTS（SAPI 托管封装）：朗读 Pip 台词、词块单词与整句 -->
+    <PackageReference Include="System.Speech" Version="8.0.0" />
     <!-- 只在 Debug 引用：Release 构建与 dotnet publish（默认 Release）的输出里没有 DevTools 程序集；Program.cs 用 #if DEBUG 对应 -->
     <PackageReference Include="AwAUI.DevTools" Version="0.3.3" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>
