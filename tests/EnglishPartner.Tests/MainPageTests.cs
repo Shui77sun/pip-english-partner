@@ -70,6 +70,21 @@ public sealed class MainPageTests
     }
 
     [Fact]
+    public void Back_to_home_returns_to_scenario_picker()
+    {
+        var root = Mount();
+        ClickScenarioCard(root, "学校的一天");
+        Assert.Contains("点一点，拼出你的回答：", root.RootElement.TextContent);
+
+        root.Input.DispatchClick(FindButton(root, "🏠 场景"));
+        root.RunFrame();
+
+        string text = root.RootElement.TextContent;
+        Assert.Contains("今天想和 Pip 玩什么？", text);
+        Assert.DoesNotContain("点一点，拼出你的回答：", text);
+    }
+
+    [Fact]
     public void Voice_button_hidden_when_speech_unavailable()
     {
         var root = new UIRoot();

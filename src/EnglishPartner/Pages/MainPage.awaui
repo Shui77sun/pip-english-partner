@@ -11,6 +11,10 @@
         </div>
         <div class="flex items-center gap-2">
             <text class="text-2xl">@StarEngine.RenderStars(TotalStars)</text>
+            @if (InSession)
+            {
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="kids-button" @onclick="BackToHome">🏠 场景</Button>
+            }
             <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Sm" Class="kids-button" @onclick="RestartScenario">🔄 再玩一次</Button>
         </div>
     </div>
@@ -68,6 +72,7 @@
                             <text class="kids-title mt-2">你集齐了 @TotalStars 颗星星！</text>
                             <text class="kids-body mt-1">@Summary.Comment</text>
                             <div class="mt-3 flex justify-center gap-2">
+                                <Button Variant="ButtonVariant.Outline" Class="kids-button" @onclick="BackToHome">🏠 回首页</Button>
                                 <Button Class="kids-button" @onclick="RestartScenario">🔄 再玩一次</Button>
                                 @if (!IsLastScenario)
                                 {
@@ -203,6 +208,15 @@
 
     void SelectScenario(string id) => LoadScenario(id);
     void RestartScenario() => LoadScenario(Reactive.Untrack(() => ScenarioId));
+
+    void BackToHome() => Reactive.Batch(() =>
+    {
+        InSession = false;
+        Summary = EmptySummary;
+        SelectedWords = Array.Empty<string>();
+        InputError = string.Empty;
+        IsListening = false;
+    });
 
     void GoNextScenario()
     {
