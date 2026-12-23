@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using AwAUI.Browser;
+using EnglishPartner;
 
 namespace EnglishPartner.Browser;
 
@@ -8,6 +9,7 @@ public static class Program
     // 挂到 wwwroot/index.html 里 id 为 app 的 canvas；WebGL2 渲染、内置字体与主题都是默认值（?renderer=software 强制软件渲染）
     public static Task<int> Main(string[] args) =>
         BrowserAppBuilder.Create()
+            .ConfigureFonts(KidsFonts.Register)
 #if DEBUG
             // DevTools 只进 Debug 构建（见 csproj）：停靠在页面画布里，右下角按钮或 Alt+Shift+D 开关，地址加 ?devtools 随页面打开
             .UseDevToolsPanel()

@@ -1,13 +1,3 @@
-@font-face {
-  font-family: "KidsEnglish";
-  src: url("Assets/Fonts/Fredoka.ttf") format("truetype");
-  font-weight: 100 900;
-}
-@font-face {
-  font-family: "KidsChinese";
-  src: url("Assets/Fonts/ZCOOLKuaiLe-Regular.ttf") format("truetype");
-  font-weight: 400;
-}
 @import "tailwindcss";
 
 /* 儿童版亮色主题：奶油白 + 暖橙 + 天蓝 + 草绿
