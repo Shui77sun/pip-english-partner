@@ -17,7 +17,7 @@ public static class KidsFonts
     static void RegisterOne(FontCollection fonts, string resourceName, string alias)
     {
         using var stream = typeof(KidsFonts).Assembly.GetManifestResourceStream(resourceName);
-        if (stream is null) return;
+        if (stream is null) throw new InvalidOperationException($"Embedded font resource not found: {resourceName}");
         using var ms = new MemoryStream();
         stream.CopyTo(ms);
         FontDescriptor? desc = new(alias, FontWeight.Normal, FontStyle.Normal, FontStretch.Normal);

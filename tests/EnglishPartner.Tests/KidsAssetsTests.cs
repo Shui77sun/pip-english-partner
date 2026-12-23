@@ -30,6 +30,10 @@ public sealed class KidsAssetsTests
 
         var fonts = new AwAUI.Text.FontCollection();
         KidsFonts.Register(fonts);
+        Assert.Contains("KidsEnglish", fonts.FamilyNames);
+        Assert.Contains("KidsChinese", fonts.FamilyNames);
+        Assert.NotNull(fonts.Match(new AwAUI.Text.FontQuery("KidsEnglish")));
+        Assert.NotNull(fonts.Match(new AwAUI.Text.FontQuery("KidsChinese")));
 
         foreach (var (resource, alias) in new[] {
             ("EnglishPartner.Assets.Fonts.Fredoka.ttf", "KidsEnglish"),
