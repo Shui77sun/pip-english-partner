@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
-/* 儿童版亮色主题：奶油白 + 暖橙 + 天蓝 + 草绿 */
-:root {
+/* 儿童版亮色主题：奶油白 + 暖橙 + 天蓝 + 草绿
+   用 html:root 与 .safe-shell 双重声明，保证优先级高于 ShadcnTheme.Register() 生成的 :root/.dark */
+html:root,
+.safe-shell {
   --background: #fffdf7;
   --foreground: #3d2b1f;
   --card: #ffffff;
