@@ -53,10 +53,12 @@ html:root,
 }
 
 /* 儿童排版体系 */
-.kids-title { font-size: 1.75rem; font-weight: 700; line-height: 1.25; letter-spacing: 0.02em; }
-.kids-heading { font-size: 1.625rem; font-weight: 700; line-height: 1.25; }
+.kids-title { font-size: 1.5rem; font-weight: 700; line-height: 1.25; letter-spacing: 0.02em; }
+.kids-heading { font-size: 1.375rem; font-weight: 700; line-height: 1.25; }
+.kids-card-title { font-size: 1.25rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.kids-card-sub { font-size: 0.8125rem; font-weight: 400; line-height: 1.4; }
 .kids-body { font-size: 1.125rem; font-weight: 400; line-height: 1.6; }
-.kids-line { font-size: 1.5rem; font-weight: 600; line-height: 1.45; }
+.kids-line { font-size: 1.375rem; font-weight: 600; line-height: 1.45; }
 .kids-sub { font-size: 0.9375rem; font-weight: 400; line-height: 1.5; }
 .kids-tile-text { font-size: 1.375rem; font-weight: 600; letter-spacing: 0.01em; }
 
